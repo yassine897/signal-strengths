@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'models/network_signal.dart';
+import 'pages/auth_page.dart';
 import 'services/signal_monitoring_service.dart';
 import 'widgets/signal_bars.dart';
 
@@ -154,7 +155,9 @@ class _SignalHomePageState extends State<SignalHomePage> {
                           Expanded(
                             child: _MetricTile(
                               label: 'SIGNAL LEVEL',
-                              value: signal?.dbm == null ? '--' : '${signal!.dbm} dBm',
+                              value: signal?.dbm == null
+                                  ? '--'
+                                  : '${signal!.dbm} dBm',
                               icon: Icons.graphic_eq_rounded,
                               accent: const Color(0xFF167D65),
                             ),
@@ -163,7 +166,9 @@ class _SignalHomePageState extends State<SignalHomePage> {
                           Expanded(
                             child: _MetricTile(
                               label: 'STRENGTH',
-                              value: signal?.dbm == null ? '--' : '${signal!.percentage}%',
+                              value: signal?.dbm == null
+                                  ? '--'
+                                  : '${signal!.percentage}%',
                               icon: Icons.bolt_rounded,
                               accent: const Color(0xFFD87B35),
                             ),
@@ -172,6 +177,16 @@ class _SignalHomePageState extends State<SignalHomePage> {
                       ),
                       const SizedBox(height: 12),
                       _DetailsPanel(signal: signal),
+                      const SizedBox(height: 14),
+                      _AuthenticationButton(
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const AuthPage(),
+                            ),
+                          );
+                        },
+                      ),
                       const SizedBox(height: 18),
                       const _Footnote(),
                     ],
@@ -184,6 +199,38 @@ class _SignalHomePageState extends State<SignalHomePage> {
       ),
     );
   }
+}
+
+class _AuthenticationButton extends StatelessWidget {
+  const _AuthenticationButton({required this.onPressed});
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: FilledButton.icon(
+      onPressed: onPressed,
+      icon: const Icon(Icons.shield_rounded),
+      label: const Text('AUTHENTICATION'),
+      style: FilledButton.styleFrom(
+        backgroundColor: const Color(0xFF173B33),
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(vertical: 19, horizontal: 18),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        textStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.1,
+        ),
+      ),
+    ),
+
+    
+
+  );
+  
+  
+  
 }
 
 class _TopBar extends StatelessWidget {
@@ -207,19 +254,21 @@ class _TopBar extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('SIGNAL WATCH',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontSize: 15,
-                  letterSpacing: 1.1,
-                )),
+            Text(
+              'SIGNAL WATCH',
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontSize: 15, letterSpacing: 1.1),
+            ),
             const SizedBox(height: 2),
-            const Text('NETWORK MONITOR',
-                style: TextStyle(
-                  color: Color(0xFF77817D),
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.1,
-                )),
+            const Text(
+              'NETWORK MONITOR',
+              style: TextStyle(
+                color: Color(0xFF77817D),
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.1,
+              ),
+            ),
           ],
         ),
       ),
@@ -259,13 +308,15 @@ class _SignalPanel extends StatelessWidget {
           Row(
             children: [
               const Expanded(
-                child: Text('CURRENT CONNECTION',
-                    style: TextStyle(
-                      color: Color(0xFFB5C9C2),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.25,
-                    )),
+                child: Text(
+                  'CURRENT CONNECTION',
+                  style: TextStyle(
+                    color: Color(0xFFB5C9C2),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.25,
+                  ),
+                ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
@@ -280,18 +331,22 @@ class _SignalPanel extends StatelessWidget {
                       width: 7,
                       height: 7,
                       decoration: BoxDecoration(
-                        color: isLoading ? Colors.amber : const Color(0xFF78D9A5),
+                        color: isLoading
+                            ? Colors.amber
+                            : const Color(0xFF78D9A5),
                         shape: BoxShape.circle,
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Text(isLoading ? 'CONNECTING' : 'LIVE',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: .7,
-                        )),
+                    Text(
+                      isLoading ? 'CONNECTING' : 'LIVE',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: .7,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -305,21 +360,25 @@ class _SignalPanel extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(signal?.connectionName ?? 'Waiting for signal',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 23,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0,
-                        )),
+                    Text(
+                      signal?.connectionName ?? 'Waiting for signal',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 23,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0,
+                      ),
+                    ),
                     const SizedBox(height: 8),
-                    Text(signal?.technology ?? 'NETWORK NOT DETECTED',
-                        style: const TextStyle(
-                          color: Color(0xFFB5C9C2),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: .9,
-                        )),
+                    Text(
+                      signal?.technology ?? 'NETWORK NOT DETECTED',
+                      style: const TextStyle(
+                        color: Color(0xFFB5C9C2),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: .9,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -337,40 +396,50 @@ class _SignalPanel extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(available ? '${signal!.dbm}' : '--',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 48,
-                    height: 1,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0,
-                    fontFeatures: [FontFeature.tabularFigures()],
-                  )),
+              Text(
+                available ? '${signal!.dbm}' : '--',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 48,
+                  height: 1,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
               const Padding(
                 padding: EdgeInsets.only(left: 8, bottom: 5),
-                child: Text('dBm',
-                    style: TextStyle(
-                      color: Color(0xFFB5C9C2),
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    )),
+                child: Text(
+                  'dBm',
+                  style: TextStyle(
+                    color: Color(0xFFB5C9C2),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
               const Spacer(),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(available ? signal!.quality : 'No Signal',
-                      style: TextStyle(
-                        color: available ? color : Colors.white,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      )),
+                  Text(
+                    available ? signal!.quality : 'No Signal',
+                    style: TextStyle(
+                      color: available ? color : Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   const SizedBox(height: 4),
-                  Text(available ? '${signal!.percentage}% strength' : 'No reading',
-                      style: const TextStyle(
-                        color: Color(0xFFB5C9C2),
-                        fontSize: 11,
-                      )),
+                  Text(
+                    available
+                        ? '${signal!.percentage}% strength'
+                        : 'No reading',
+                    style: const TextStyle(
+                      color: Color(0xFFB5C9C2),
+                      fontSize: 11,
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -410,27 +479,31 @@ class _MetricTile extends StatelessWidget {
             Icon(icon, size: 17, color: accent),
             const SizedBox(width: 7),
             Expanded(
-              child: Text(label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF75807C),
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: .8,
-                  )),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Color(0xFF75807C),
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: .8,
+                ),
+              ),
             ),
           ],
         ),
         const SizedBox(height: 17),
-        Text(value,
-            style: const TextStyle(
-              color: Color(0xFF172321),
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0,
-              fontFeatures: [FontFeature.tabularFigures()],
-            )),
+        Text(
+          value,
+          style: const TextStyle(
+            color: Color(0xFF172321),
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
+        ),
       ],
     ),
   );
@@ -480,7 +553,11 @@ class _DetailsPanel extends StatelessWidget {
 }
 
 class _DetailRow extends StatelessWidget {
-  const _DetailRow({required this.icon, required this.label, required this.value});
+  const _DetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
   final IconData icon;
   final String label;
   final String value;
@@ -491,19 +568,23 @@ class _DetailRow extends StatelessWidget {
       Icon(icon, size: 17, color: const Color(0xFF557067)),
       const SizedBox(width: 10),
       Expanded(
-        child: Text(label,
-            style: const TextStyle(fontSize: 12, color: Color(0xFF66716D))),
+        child: Text(
+          label,
+          style: const TextStyle(fontSize: 12, color: Color(0xFF66716D)),
+        ),
       ),
       Flexible(
-        child: Text(value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.right,
-            style: const TextStyle(
-              color: Color(0xFF263732),
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            )),
+        child: Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.right,
+          style: const TextStyle(
+            color: Color(0xFF263732),
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ),
     ],
   );
@@ -529,11 +610,17 @@ class _Notice extends StatelessWidget {
     ),
     child: Row(
       children: [
-        const Icon(Icons.info_outline_rounded, size: 18, color: Color(0xFF9A5A1C)),
+        const Icon(
+          Icons.info_outline_rounded,
+          size: 18,
+          color: Color(0xFF9A5A1C),
+        ),
         const SizedBox(width: 10),
         Expanded(
-          child: Text(message,
-              style: const TextStyle(color: Color(0xFF764B22), fontSize: 12)),
+          child: Text(
+            message,
+            style: const TextStyle(color: Color(0xFF764B22), fontSize: 12),
+          ),
         ),
         if (supported)
           IconButton(

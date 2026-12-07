@@ -1,0 +1,24 @@
+plugins {
+    id 'com.android.library'
+}
+
+group 'io.github.edufolly.flutterbluetoothserial'
+version '1.0-SNAPSHOT'
+
+android {
+    namespace 'io.github.edufolly.flutterbluetoothserial'
+    compileSdkVersion 36
+
+    defaultConfig {
+        minSdkVersion 21
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+}

@@ -1,6 +1,9 @@
 package com.example.test
 
 import android.Manifest
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothServerSocket
+import android.bluetooth.BluetoothSocket
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
@@ -12,6 +15,8 @@ import android.os.Looper
 import android.telephony.PhoneStateListener
 import android.telephony.SignalStrength
 import android.telephony.TelephonyManager
+import java.io.IOException
+import java.util.UUID
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.EventChannel
@@ -20,6 +25,8 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
 	private val methodChannelName = "signal_watch/methods"
 	private val eventChannelName = "signal_watch/updates"
+	private val bluetoothServiceUuid =
+		UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
 	private val permissionRequestCode = 7284
 	private val mainHandler = Handler(Looper.getMainLooper())
 	private var permissionResult: MethodChannel.Result? = null
@@ -27,6 +34,9 @@ class MainActivity : FlutterActivity() {
 	private var telephonyManager: TelephonyManager? = null
 	private var latestMobileDbm: Int? = null
 	private var isListening = false
+	private var bluetoothEventSink: EventChannel.EventSink? = null
+	@Volatile private var bluetoothServerSocket: BluetoothServerSocket? = null
+	@Volatile private var bluetoothSocket: BluetoothSocket? = null
 
 	private val signalListener = object : PhoneStateListener() {
 		override fun onSignalStrengthsChanged(signalStrength: SignalStrength) {
@@ -65,6 +75,137 @@ class MainActivity : FlutterActivity() {
 					eventSink = null
 				}
 			})
+		MethodChannel(
+			flutterEngine.dartExecutor.binaryMessenger,
+			"signal_watch/bluetooth_server/methods",
+		).setMethodCallHandler { call, result ->
+			when (call.method) {
+				"startBluetoothServer" -> startBluetoothServer(result)
+				"sendBluetoothData" -> sendBluetoothData(call.argument<ByteArray>("bytes"), result)
+				"stopBluetoothServer" -> {
+					stopBluetoothServer()
+					result.success(null)
+				}
+				else -> result.notImplemented()
+			}
+		}
+		EventChannel(
+			flutterEngine.dartExecutor.binaryMessenger,
+			"signal_watch/bluetooth_server/receive",
+		).setStreamHandler(object : EventChannel.StreamHandler {
+			override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+				bluetoothEventSink = events
+			}
+
+			override fun onCancel(arguments: Any?) {
+				bluetoothEventSink = null
+			}
+		})
+	}
+
+	private fun startBluetoothServer(result: MethodChannel.Result) {
+		if (bluetoothSocket != null || bluetoothServerSocket != null) {
+			result.error("already_started", "Bluetooth server is already active.", null)
+			return
+		}
+		Thread {
+			try {
+				val adapter = BluetoothAdapter.getDefaultAdapter()
+					?: throw IOException("Bluetooth is not available on this device.")
+				if (!adapter.isEnabled) throw IOException("Enable Bluetooth and try again.")
+				val server = adapter.listenUsingRfcommWithServiceRecord(
+					"Signal Watch",
+					bluetoothServiceUuid,
+				)
+				bluetoothServerSocket = server
+				val socket = server.accept()
+				bluetoothSocket = socket
+				server.close()
+				bluetoothServerSocket = null
+				mainHandler.post { result.success(null) }
+				readBluetoothData(socket)
+			} catch (error: Exception) {
+				bluetoothServerSocket?.close()
+				bluetoothServerSocket = null
+				mainHandler.post {
+					result.error(
+						"bluetooth_server_failed",
+						error.message ?: "Could not accept a Bluetooth connection.",
+						null,
+					)
+				}
+			}
+		}.start()
+	}
+
+	private fun readBluetoothData(socket: BluetoothSocket) {
+		Thread {
+			try {
+				val input = socket.inputStream
+				val buffer = ByteArray(1024)
+				while (true) {
+					val count = input.read(buffer)
+					if (count < 0) break
+					val bytes = buffer.copyOf(count)
+					mainHandler.post { bluetoothEventSink?.success(bytes) }
+				}
+			} catch (error: IOException) {
+				mainHandler.post {
+					bluetoothEventSink?.error(
+						"bluetooth_disconnected",
+						error.message ?: "Bluetooth connection was closed.",
+						null,
+					)
+				}
+			} finally {
+				try {
+					socket.close()
+				} catch (_: IOException) {
+					// The socket may already have been closed by the peer.
+				}
+				bluetoothSocket = null
+			}
+		}.start()
+	}
+
+	private fun sendBluetoothData(bytes: ByteArray?, result: MethodChannel.Result) {
+		if (bytes == null) {
+			result.error("invalid_data", "Bluetooth data is missing.", null)
+			return
+		}
+		try {
+			val socket = bluetoothSocket
+				?: throw IOException("Bluetooth is not connected.")
+			socket.outputStream.write(bytes)
+			socket.outputStream.flush()
+			result.success(null)
+		} catch (error: Exception) {
+			result.error(
+				"bluetooth_send_failed",
+				error.message ?: "Could not send Bluetooth data.",
+				null,
+			)
+		}
+	}
+
+	private fun stopBluetoothServer() {
+		try {
+			bluetoothServerSocket?.close()
+		} catch (_: IOException) {
+			// Closing an inactive server socket is harmless.
+		}
+		try {
+			bluetoothSocket?.close()
+		} catch (_: IOException) {
+			// Closing an inactive Bluetooth socket is harmless.
+		}
+		bluetoothServerSocket = null
+		bluetoothSocket = null
+	}
+
+	override fun onDestroy() {
+		stopBluetoothServer()
+		super.onDestroy()
 	}
 
 	private fun requestPhonePermission(result: MethodChannel.Result) {
